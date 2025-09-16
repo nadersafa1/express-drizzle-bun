@@ -1,0 +1,9 @@
+.git
+.gitignore
+node_modules
+drizzle/*.tmp
+drizzle/*.map
+dist
+Dockerfile
+docker-compose.yml
+*.log
