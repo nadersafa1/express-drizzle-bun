@@ -1,16 +1,37 @@
+// src/server.ts
+import 'dotenv/config'
 import express from 'express'
-import { toNodeHandler } from 'better-auth/node'
-import { auth } from './lib/auth'
+import cors from 'cors'
+import todosRouter from './routes/todo'
+import { sql, db } from './db'
+import { migrate } from 'drizzle-orm/postgres-js/migrator'
 
 const app = express()
-const port = process.env.port || 3000
 
-app.all('/api/auth/*', toNodeHandler(auth))
-
-// Mount express json middleware after Better Auth handler
-// or only apply it to routes that don't interact with Better Auth
+app.use(cors())
 app.use(express.json())
 
-app.listen(port, () => {
-  console.log(`Better Auth app listening on port ${port}`)
+// Health for Docker healthcheck
+app.get('/health', (_req, res) => res.json({ ok: true }))
+
+// To-Do routes
+app.use('/api/todos', todosRouter)
+
+async function bootstrap() {
+  // Ensure DB is reachable (Compose also waits on Postgres health)
+  await sql`SELECT 1`
+
+  // Run pending migrations automatically on startup
+  // Note: 'drizzle' folder is copied into the container image at /app/drizzle
+  await migrate(db, { migrationsFolder: 'drizzle' })
+
+  const port = Number(process.env.PORT || 3000)
+  app.listen(port, () => {
+    console.log(`API listening on http://0.0.0.0:${port}`)
+  })
+}
+
+bootstrap().catch(err => {
+  console.error('Failed to start server:', err)
+  process.exit(1)
 })
