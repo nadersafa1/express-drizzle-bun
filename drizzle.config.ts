@@ -1,12 +1,12 @@
 // drizzle.config.ts
-import 'dotenv/config';
+import 'dotenv/config'
+import { defineConfig } from 'drizzle-kit'
 
-export default {
-  schema: './src/db/schema.ts',
+export default defineConfig({
+  schema: './src/db/schema/index.ts',
   out: './drizzle',
   dialect: 'postgresql',
-  driver: 'postgres-js',
   dbCredentials: {
-    url: process.env.DATABASE_URL!,
-  },
-} as const;
+    url: process.env.DATABASE_URL!
+  }
+})
